@@ -332,15 +332,16 @@ export function SandboxDesk() {
                   </button>
                 </div>
 
-                {turn.dataStatusMessage ? (
+                {turn.dataStatusMessage && turn.text ? (
                   <div
-                    className={
-                      turn.text
-                        ? "status-banner status-banner-info"
-                        : "status-banner status-banner-error"
-                    }
-                    role={turn.text ? "status" : "alert"}
+                    className="mt-3 border border-[var(--line)] bg-[var(--bg)]/55 px-3.5 py-2.5 text-xs text-[var(--muted)]"
+                    role="status"
                   >
+                    <strong className="text-[var(--copper)]">Live Evidence Status:</strong>{" "}
+                    {turn.dataStatusMessage}
+                  </div>
+                ) : turn.dataStatusMessage ? (
+                  <div className="status-banner status-banner-error mt-3" role="alert">
                     <p>{turn.dataStatusMessage}</p>
                   </div>
                 ) : null}

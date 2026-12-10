@@ -34,9 +34,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico" },
-      { url: "/icon", type: "image/png" },
+      { url: "/icon.png", type: "image/png" },
     ],
-    apple: [{ url: "/icon" }],
+    apple: [{ url: "/icon.png" }],
   },
   openGraph: {
     title: SITE_TITLE,
