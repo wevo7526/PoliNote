@@ -5,6 +5,12 @@ export const alt = OG_IMAGE_ALT;
 export const size = { width: 1200, height: 627 };
 export const contentType = "image/png";
 
+const RINGS = [
+  { width: 260, height: 260, rotate: 0, color: "#D4B483" },
+  { width: 260, height: 96, rotate: -24, color: "rgba(243,238,228,0.5)" },
+  { width: 110, height: 260, rotate: 18, color: "#D4B483" },
+] as const;
+
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
@@ -13,82 +19,91 @@ export default function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
+          alignItems: "center",
           justifyContent: "space-between",
-          background: "#F6F3EC",
-          color: "#1A1814",
-          padding: "64px 72px",
-          fontFamily: "Georgia, 'Times New Roman', serif",
+          padding: "64px 84px",
+          background:
+            "radial-gradient(760px 460px at 78% 46%, rgba(212,180,131,0.16), rgba(11,12,15,0) 60%), radial-gradient(600px 360px at 10% 100%, rgba(80,92,110,0.28), rgba(11,12,15,0) 55%), #0B0C0F",
+          color: "#F3EEE4",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            fontSize: 20,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: "#7A4218",
-            fontFamily: "system-ui, sans-serif",
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", maxWidth: 680 }}>
           <div
             style={{
-              width: 36,
-              height: 36,
-              border: "1.5px solid #7A4218",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               fontSize: 18,
-              fontFamily: "Georgia, serif",
-              color: "#1A1814",
+              letterSpacing: "0.26em",
+              textTransform: "uppercase",
+              color: "#D4B483",
             }}
           >
-            P
+            Policy workbench
           </div>
-          PoliNote
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 920 }}>
           <div
             style={{
-              fontSize: 64,
-              lineHeight: 1.08,
-              letterSpacing: "-0.03em",
-              fontWeight: 500,
+              marginTop: 20,
+              fontSize: 112,
+              lineHeight: 1,
+              letterSpacing: "-0.04em",
+            }}
+          >
+            PoliNote
+          </div>
+          <div
+            style={{
+              marginTop: 28,
+              fontSize: 40,
+              lineHeight: 1.2,
+              letterSpacing: "-0.01em",
             }}
           >
             Pre-registered econometric estimates for policy questions.
           </div>
           <div
             style={{
-              fontSize: 28,
-              lineHeight: 1.35,
-              color: "#5A554C",
-              fontFamily: "system-ui, sans-serif",
-              maxWidth: 780,
+              marginTop: 22,
+              fontSize: 22,
+              lineHeight: 1.45,
+              color: "#9A9284",
             }}
           >
-            Live official series, honest method labels, and an argument map.
+            Live official series · honest method labels · an argument map
+          </div>
+          <div
+            style={{
+              marginTop: 40,
+              fontSize: 16,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+              color: "#9A9284",
+            }}
+          >
+            polinote.vercel.app
           </div>
         </div>
 
         <div
           style={{
+            position: "relative",
+            width: 300,
+            height: 300,
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: 18,
-            color: "#5A554C",
-            borderTop: "1px solid #DDD8CE",
-            paddingTop: 22,
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <span>polinote.vercel.app</span>
-          <span>Policy workbench</span>
+          {RINGS.map((ring) => (
+            <div
+              key={`${ring.width}-${ring.height}-${ring.rotate}`}
+              style={{
+                position: "absolute",
+                width: ring.width,
+                height: ring.height,
+                borderRadius: "50%",
+                border: `2px solid ${ring.color}`,
+                transform: `rotate(${ring.rotate}deg)`,
+              }}
+            />
+          ))}
         </div>
       </div>
     ),

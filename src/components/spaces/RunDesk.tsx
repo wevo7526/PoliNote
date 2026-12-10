@@ -138,7 +138,7 @@ export function RunDesk() {
         {invalidatedIds.length > 0 ? (
           <div className="invalidation-banner">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--danger)]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d4a08c]">
                 Scope Contract Edited · {invalidatedIds.length} node
                 {invalidatedIds.length === 1 ? "" : "s"} invalidated (Fork Created)
               </p>

@@ -188,7 +188,7 @@ export function SourcesDesk() {
                           <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--ink)]">
                             {first?.date} → {last?.date} (N={s.points.length})
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[10px] text-[var(--ok)]">
+                          <td className="px-3 py-2.5 font-mono text-[10px] text-[#8fbf9a]">
                             {vintageMode === "realtime_as_of"
                               ? "ALFRED Real-Time"
                               : `FRED (${s.vintage ?? "latest"})`}
@@ -228,8 +228,8 @@ export function SourcesDesk() {
 
             {spans.map((span, index) => (
               <article key={`${span.spanId}-${index}`} className="source-card">
-                <p className="kicker">
-                  Live span · {span.source} · {span.nodeTitle} · [{span.status}]
+                <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--copper)]">
+                  Live MCP Span · {span.source} · {span.nodeTitle} · [{span.status}]
                 </p>
                 <h2 className="mt-1 font-[family-name:var(--font-display)] text-base sm:text-lg">
                   {span.url ? (
@@ -237,6 +237,7 @@ export function SourcesDesk() {
                       href={span.url}
                       target="_blank"
                       rel="noreferrer"
+                      className="hover:text-[var(--copper)]"
                     >
                       {span.label} ↗
                     </a>

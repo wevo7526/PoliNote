@@ -13,7 +13,6 @@ import {
   NODE_KIND_TAXONOMY,
   buildNodeProvenanceTrace,
 } from "@/lib/ui/node-taxonomy";
-import { CHART_THEME } from "@/lib/ui/chart-theme";
 import type { NodeAnalysis } from "@/schemas/analysis";
 import type {
   DigressionEdge,
@@ -179,9 +178,9 @@ export function AnalysisModal({
                     <span
                       className={`text-[10px] uppercase tracking-[0.08em] ${
                         step.tone === "positive"
-                          ? "text-[var(--ok)]"
+                          ? "text-[#8fbf9a]"
                           : step.tone === "warning"
-                            ? "text-[var(--danger)]"
+                            ? "text-[#d4a08c]"
                             : "text-[var(--muted)]"
                       }`}
                     >
@@ -255,7 +254,7 @@ export function AnalysisModal({
                     <span className="font-semibold text-[var(--copper)]">
                       Empirical Series: {chip.seriesTitle || chip.seriesId || chip.label}
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--ok)]">
+                    <span className="font-mono text-[11px] text-[#8fbf9a]">
                       Latest: {latest?.value} {chip.units ?? ""} ({latest?.date})
                     </span>
                   </div>
@@ -267,7 +266,7 @@ export function AnalysisModal({
                   >
                     <polyline
                       fill="none"
-                      stroke={CHART_THEME.positive}
+                      stroke="#8fbf9a"
                       strokeWidth="2"
                       points={coords.join(" ")}
                     />

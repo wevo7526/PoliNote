@@ -296,7 +296,7 @@ export function DraftDesk() {
               className="node-action border-[var(--copper)]/60 bg-[var(--copper)]/15 text-[var(--copper)]"
               onClick={() => void handleCompileAiReport()}
             >
-              {compiling ? "Compiling…" : "Compile AI Report"}
+              {compiling ? "Compiling with AI…" : "Compile AI Report"}
             </button>
             {compileError ? (
               <p className="status-banner status-banner-error" role="alert">

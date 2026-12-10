@@ -40,8 +40,8 @@ export function ScopeCard({ contract }: { contract: ScopeContract }) {
           <span
             className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] ${
               ready
-                ? "bg-[#8fbf9a]/15 text-[var(--ok)]"
-                : "bg-[#d4b483]/15 text-[var(--copper)]"
+                ? "bg-[#8fbf9a]/15 text-[#8fbf9a]"
+                : "bg-[#d4b483]/15 text-[#d4b483]"
             }`}
           >
             {ready ? "ready" : "blocked"}

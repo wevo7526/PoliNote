@@ -20,7 +20,6 @@ import {
   type RobustnessBundle,
 } from "@/lib/economics/schemas";
 import { LANE_LABEL, SPINE_LANES, nodeLane, type PolicyLane } from "@/lib/ai/layout";
-import { CHART_THEME } from "@/lib/ui/chart-theme";
 import {
   NODE_KIND_TAXONOMY,
   NODE_STATUS_TAXONOMY,
@@ -121,9 +120,9 @@ export function RunTimelineStrip({
           key={st.id}
           className={`px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] ${
             st.error
-              ? "border border-[#d46a6a]/50 bg-[#d46a6a]/15 text-[var(--danger)]"
+              ? "border border-[#d46a6a]/50 bg-[#d46a6a]/15 text-[#d46a6a]"
               : st.done
-                ? "border border-[#8fbf9a]/45 bg-[#8fbf9a]/12 text-[var(--ok)]"
+                ? "border border-[#8fbf9a]/45 bg-[#8fbf9a]/12 text-[#8fbf9a]"
                 : busy
                   ? "border border-[var(--copper)]/40 bg-[var(--copper)]/10 text-[var(--copper)]"
                   : "border border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]"
@@ -145,11 +144,11 @@ export function EconomicScorecardBanner({
 }) {
   const items = [
     { label: "Sample & Policy Date", value: scorecard.shockMagnitude, accent: "text-[var(--copper)]" },
-    { label: "Point Estimate & 95% CI", value: scorecard.primaryMetricDelta, accent: "text-[var(--ok)]" },
+    { label: "Point Estimate & 95% CI", value: scorecard.primaryMetricDelta, accent: "text-[#8fbf9a]" },
     { label: "Local Projection Peak", value: scorecard.realOutputDelta, accent: "text-[var(--ink)]" },
     { label: "SE Method & p-value", value: scorecard.elasticitySummary, accent: "text-[var(--ink)]" },
     { label: "Observation Window", value: scorecard.timeToPeak, accent: "text-[var(--muted)]" },
-    { label: "Robustness & Honesty Label", value: scorecard.verificationStanding, accent: "text-[var(--ok)]" },
+    { label: "Robustness & Honesty Label", value: scorecard.verificationStanding, accent: "text-[#8fbf9a]" },
   ];
 
   return (
@@ -206,7 +205,7 @@ export function CounterfactualTrajectoryChart({
   if (!series || series.points.length < 3) {
     return (
       <article className="report-chart-card">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--danger)]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d46a6a]">
           Counterfactual Trajectory · Data Unavailable
         </p>
         <p className="mt-1 text-xs text-[var(--muted)]">
@@ -272,7 +271,7 @@ export function CounterfactualTrajectoryChart({
             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--copper)]">
               Actual vs. Pre-Policy Counterfactual · {series.units}
             </span>
-            <span className="border border-[var(--line)] bg-[var(--bg)]/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-[var(--ok)]">
+            <span className="border border-[var(--line)] bg-[var(--bg)]/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#8fbf9a]">
               {series.honestyLabel}
             </span>
           </div>
@@ -284,7 +283,7 @@ export function CounterfactualTrajectoryChart({
         <div className="shrink-0 text-right">
           <p
             className={`font-mono text-lg font-semibold ${
-              net >= 0 ? "text-[var(--ok)]" : "text-[var(--danger)]"
+              net >= 0 ? "text-[#8fbf9a]" : "text-[#d4a08c]"
             }`}
           >
             β = {net >= 0 ? `+${net}` : `${net}`}
@@ -311,10 +310,10 @@ export function CounterfactualTrajectoryChart({
                 y1={gy}
                 x2={w - padR}
                 y2={gy}
-                stroke={CHART_THEME.grid}
+                stroke="rgba(243,238,228,0.08)"
                 strokeDasharray="3 3"
               />
-              <text x={4} y={gy + 3} fill={CHART_THEME.axis} fontSize={8.5}>
+              <text x={4} y={gy + 3} fill="#9a9284" fontSize={8.5}>
                 {val.toFixed(1)} {t === 0 ? series.units : ""}
               </text>
             </g>
@@ -326,13 +325,13 @@ export function CounterfactualTrajectoryChart({
           y1={padT}
           x2={interventionX}
           y2={padT + plotH}
-          stroke={CHART_THEME.accent}
+          stroke="rgba(212,180,131,0.45)"
           strokeDasharray="4 3"
         />
         <text
           x={Math.min(w - 130, interventionX + 5)}
           y={padT + 10}
-          fill={CHART_THEME.accent}
+          fill="#d4b483"
           fontSize={8.5}
           fontWeight={600}
         >
@@ -349,7 +348,7 @@ export function CounterfactualTrajectoryChart({
           strokeDasharray="5 4"
         />
 
-        <path d={polPath} fill="none" stroke={CHART_THEME.positive} strokeWidth={2.2} />
+        <path d={polPath} fill="none" stroke="#8fbf9a" strokeWidth={2.2} />
 
         {pts.map((pt, idx) =>
           idx === 0 || idx === interventionIdx || idx === pts.length - 1 ? (
@@ -358,7 +357,7 @@ export function CounterfactualTrajectoryChart({
               x={xOf(idx)}
               y={h - 6}
               textAnchor={idx === 0 ? "start" : idx === pts.length - 1 ? "end" : "middle"}
-              fill={CHART_THEME.axis}
+              fill="#9a9284"
               fontSize={9}
             >
               {pt.period.slice(0, 7)}
@@ -472,16 +471,16 @@ export function ImpulseResponseChart({
           y1={zeroY}
           x2={w - padR}
           y2={zeroY}
-          stroke={CHART_THEME.grid}
+          stroke="rgba(243,238,228,0.25)"
           strokeDasharray="3 3"
         />
-        <text x={4} y={zeroY + 3} fill={CHART_THEME.axis} fontSize={8.5}>
+        <text x={4} y={zeroY + 3} fill="#9a9284" fontSize={8.5}>
           0
         </text>
-        <text x={4} y={padT + 6} fill={CHART_THEME.axis} fontSize={8.5}>
+        <text x={4} y={padT + 6} fill="#9a9284" fontSize={8.5}>
           {highV.toFixed(1)}
         </text>
-        <text x={4} y={padT + plotH} fill={CHART_THEME.axis} fontSize={8.5}>
+        <text x={4} y={padT + plotH} fill="#9a9284" fontSize={8.5}>
           {lowV.toFixed(1)}
         </text>
 
@@ -504,7 +503,7 @@ export function ImpulseResponseChart({
         <path
           d={buildPath((p) => p.priceChannel)}
           fill="none"
-          stroke={CHART_THEME.accent}
+          stroke="#d4b483"
           strokeWidth={2.2}
         />
 
@@ -514,7 +513,7 @@ export function ImpulseResponseChart({
             x={xOf(idx)}
             y={h - 6}
             textAnchor="middle"
-            fill={CHART_THEME.axis}
+            fill="#9a9284"
             fontSize={9}
           >
             {pt.horizon}
@@ -587,8 +586,8 @@ export function DistributionalIncidenceBarChart({
           <span
             className={`px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] ${
               robustness.signFlipped
-                ? "bg-[#d46a6a]/20 text-[var(--danger)]"
-                : "bg-[#8fbf9a]/20 text-[var(--ok)]"
+                ? "bg-[#d46a6a]/20 text-[#d46a6a]"
+                : "bg-[#8fbf9a]/20 text-[#8fbf9a]"
             }`}
           >
             {robustness.signFlipped
@@ -613,7 +612,7 @@ export function DistributionalIncidenceBarChart({
                 </span>
                 <span
                   className={`shrink-0 font-mono text-[11px] font-semibold ${
-                    isGain ? "text-[var(--ok)]" : "text-[var(--danger)]"
+                    isGain ? "text-[#8fbf9a]" : "text-[#d4a08c]"
                   }`}
                 >
                   β = {isGain ? `+${item.deltaPct}` : `${item.deltaPct}`}{" "}
@@ -720,7 +719,7 @@ export function EconometricResultsPanel({
       <section className="border border-[var(--line)] bg-[var(--paper)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--danger)]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#d46a6a]">
               Econometric Estimation Engine · Awaiting Live Series
             </p>
             <p className="mt-1 text-xs text-[var(--muted)]">
@@ -801,7 +800,7 @@ export function EconometricResultsPanel({
                     {est.sampleWindow.start} → {est.sampleWindow.end}
                   </span>
                 </td>
-                <td className="px-3 py-2 font-semibold text-[var(--ok)]">
+                <td className="px-3 py-2 font-semibold text-[#8fbf9a]">
                   {est.pointEstimate >= 0 ? `+${est.pointEstimate}` : est.pointEstimate}
                 </td>
                 <td className="px-3 py-2 text-[var(--ink)]">{est.standardError}</td>
@@ -832,10 +831,10 @@ export function EconometricResultsPanel({
               <span
                 className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] ${
                   item.status === "pass"
-                    ? "bg-[#8fbf9a]/20 text-[var(--ok)]"
+                    ? "bg-[#8fbf9a]/20 text-[#8fbf9a]"
                     : item.status === "warn"
-                      ? "bg-[#d4b483]/20 text-[var(--copper)]"
-                      : "bg-[#d46a6a]/20 text-[var(--danger)]"
+                      ? "bg-[#d4b483]/20 text-[#d4b483]"
+                      : "bg-[#d46a6a]/20 text-[#d46a6a]"
                 }`}
               >
                 {item.status.toUpperCase()}
@@ -895,7 +894,7 @@ export function EconometricResultsPanel({
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--copper)]">
                   Forked Specification ({forkComparison.fork.label})
                 </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[var(--ok)]">
+                <p className="mt-1 font-mono text-sm font-semibold text-[#8fbf9a]">
                   β = {forkComparison.forkEstimate.pointEstimate} (95% CI [
                   {forkComparison.forkEstimate.ciLower},{" "}
                   {forkComparison.forkEstimate.ciUpper}], p ={" "}
@@ -931,9 +930,9 @@ export function MethodsCatalogDrawer() {
               <span
                 className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] ${
                   m.implementationStatus === "Working"
-                    ? "bg-[#8fbf9a]/20 text-[var(--ok)]"
+                    ? "bg-[#8fbf9a]/20 text-[#8fbf9a]"
                     : m.implementationStatus === "Partial"
-                      ? "bg-[#d4b483]/20 text-[var(--copper)]"
+                      ? "bg-[#d4b483]/20 text-[#d4b483]"
                       : "bg-[#9a9284]/20 text-[var(--muted)]"
                 }`}
               >
@@ -953,7 +952,7 @@ export function MethodsCatalogDrawer() {
           <p className="mt-1.5 text-[10px] text-[var(--ink)]/85">
             <strong>Assumptions:</strong> {m.assumptions.join("; ")}
           </p>
-          <p className="mt-1 text-[10px] text-[var(--danger)]">
+          <p className="mt-1 text-[10px] text-[#d4a08c]">
             <strong>Threats:</strong> {m.threatsToValidity.join("; ")}
           </p>
         </div>
@@ -1010,7 +1009,7 @@ export function FredSeriesChartCard({ series }: { series: ExtractedSeries }) {
           ) : null}
         </div>
         <div className="text-right">
-          <p className="font-mono text-lg font-semibold text-[var(--ok)]">
+          <p className="font-mono text-lg font-semibold text-[#8fbf9a]">
             {last.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
           </p>
           <p className="font-mono text-[10px] text-[var(--muted)]">
@@ -1027,8 +1026,8 @@ export function FredSeriesChartCard({ series }: { series: ExtractedSeries }) {
       >
         <defs>
           <linearGradient id={`grad-${series.key}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={CHART_THEME.positive} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={CHART_THEME.positive} stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#8fbf9a" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#8fbf9a" stopOpacity="0.0" />
           </linearGradient>
         </defs>
         <line
@@ -1036,7 +1035,7 @@ export function FredSeriesChartCard({ series }: { series: ExtractedSeries }) {
           y1={padT}
           x2={w - padR}
           y2={padT}
-          stroke={CHART_THEME.grid}
+          stroke="rgba(243,238,228,0.08)"
           strokeDasharray="3 3"
         />
         <line
@@ -1044,7 +1043,7 @@ export function FredSeriesChartCard({ series }: { series: ExtractedSeries }) {
           y1={padT + plotH / 2}
           x2={w - padR}
           y2={padT + plotH / 2}
-          stroke={CHART_THEME.grid}
+          stroke="rgba(243,238,228,0.08)"
           strokeDasharray="3 3"
         />
         <line
@@ -1052,27 +1051,22 @@ export function FredSeriesChartCard({ series }: { series: ExtractedSeries }) {
           y1={padT + plotH}
           x2={w - padR}
           y2={padT + plotH}
-          stroke={CHART_THEME.grid}
+          stroke="rgba(243,238,228,0.14)"
         />
         <path d={areaPath} fill={`url(#grad-${series.key})`} />
-        <path d={linePath} fill="none" stroke={CHART_THEME.positive} strokeWidth={2} />
+        <path d={linePath} fill="none" stroke="#8fbf9a" strokeWidth={2} />
         {coords.map((c, idx) =>
           idx === 0 || idx === coords.length - 1 || idx % 4 === 0 ? (
-            <circle key={c.date} cx={c.x} cy={c.y} r={2.6} fill={CHART_THEME.accent} />
+            <circle key={c.date} cx={c.x} cy={c.y} r={2.6} fill="#d4b483" />
           ) : null,
         )}
-        <text
-          x={4}
-          y={padT + 8}
-          fill={CHART_THEME.axis}
-          fontSize={8.5}
-        >
+        <text x={4} y={padT + 8} fill="#9a9284" fontSize={8.5}>
           {series.units || "Units"}
         </text>
-        <text x={padL} y={h - 5} fill={CHART_THEME.axis} fontSize={9.5}>
+        <text x={padL} y={h - 5} fill="#9a9284" fontSize={9.5}>
           {first.date} (min {minV.toLocaleString(undefined, { maximumFractionDigits: 2 })})
         </text>
-        <text x={w - padR} y={h - 5} textAnchor="end" fill={CHART_THEME.axis} fontSize={9.5}>
+        <text x={w - padR} y={h - 5} textAnchor="end" fill="#9a9284" fontSize={9.5}>
           {last.date} (max {maxV.toLocaleString(undefined, { maximumFractionDigits: 2 })})
         </text>
       </svg>
@@ -1409,7 +1403,7 @@ export function VerifiedBibliographyTable({
                   <span
                     className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] ${
                       entry.kind === "MCP SPAN"
-                        ? "bg-[#8fbf9a]/15 text-[var(--ok)]"
+                        ? "bg-[#8fbf9a]/15 text-[#8fbf9a]"
                         : "bg-[var(--paper-strong)] text-[var(--muted)]"
                     }`}
                   >

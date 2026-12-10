@@ -105,7 +105,7 @@ export function ScopeDesk() {
           </div>
           <span
             className={`text-[11px] uppercase tracking-[0.12em] ${
-              ready ? "text-[var(--ok)]" : "text-[var(--copper)]"
+              ready ? "text-[#8fbf9a]" : "text-[#d4b483]"
             }`}
           >
             {ready ? "ready" : "incomplete"}
@@ -115,7 +115,7 @@ export function ScopeDesk() {
         {invalidatedIds.length > 0 ? (
           <div className="invalidation-banner">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--danger)]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d4a08c]">
                 Invalidated {invalidatedIds.length} downstream node
                 {invalidatedIds.length === 1 ? "" : "s"} ({invalidatedIds.map(shortNodeKey).join(", ")})
               </p>
@@ -224,7 +224,7 @@ export function ScopeDesk() {
               {saving ? "Saving…" : "Save contract"}
             </button>
             {saved ? (
-              <span className="text-[12px] text-[var(--ok)]">
+              <span className="text-[12px] text-[#8fbf9a]">
                 Saved to this run
                 {invalidatedIds.length > 0
                   ? ` · ${invalidatedIds.length} affected node(s) marked contested`
