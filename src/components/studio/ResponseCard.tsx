@@ -173,7 +173,15 @@ export function ResponseCard({
 
       {notices.map((item) =>
         item.kind === "status" ? (
-          <p key={item.id} className="response-notice">
+          <p
+            key={item.id}
+            className={
+              item.id.startsWith("crew-error")
+                ? "status-banner status-banner-error"
+                : "response-notice"
+            }
+            role={item.id.startsWith("crew-error") ? "alert" : undefined}
+          >
             {item.text}
           </p>
         ) : null,

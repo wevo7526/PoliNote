@@ -10,7 +10,7 @@ import { getProjectContextDigest } from "@/lib/db/projects";
 import { assertRunExists, createRun, getRun, persistTurn } from "@/lib/db/runs";
 import { toTypedApiError } from "@/lib/env";
 import { redactSecrets } from "@/lib/mcp/http";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { enforceOpenAiRouteLimits } from "@/lib/ai-limits";
 import { getSessionUserId } from "@/lib/session";
 import type { RunSnapshot } from "@/lib/platform-types";
 import type { ThreadItem } from "@/components/studio/thread-types";
@@ -51,15 +51,13 @@ export async function POST(request: Request, ctx: RouteCtx) {
       { status: typed.status },
     );
   }
-  const rate = await checkRateLimit(`messages:${userId}`, 25, 60_000);
-  if (!rate.allowed) {
-    return Response.json(
-      {
-        error: `Rate limit reached. Please wait ${Math.ceil(rate.resetInMs / 1000)}s before running another turn.`,
-      },
-      { status: 429 },
-    );
-  }
+  const limited = await enforceOpenAiRouteLimits(
+    request,
+    `messages:${userId}`,
+    25,
+    60_000,
+  );
+  if (limited) return limited;
   const { id: runId } = await ctx.params;
 
   const body = (await request.json().catch(() => ({}))) as {

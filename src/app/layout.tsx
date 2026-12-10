@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
+import {
+  OG_IMAGE_ALT,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 
 const display = Fraunces({
   variable: "--font-display",
@@ -14,12 +21,51 @@ const sans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "PoliNote",
-  description:
-    "A workbench for economic policy digression — scope, evidence, and forks.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: "%s · PoliNote",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: {
+    canonical: "/",
+  },
   icons: {
-    icon: [{ url: "/icon.png", type: "image/png" }],
-    apple: [{ url: "/icon.png" }],
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon", type: "image/png" },
+    ],
+    apple: [{ url: "/icon" }],
+  },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 627,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 627,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
   },
 };
 

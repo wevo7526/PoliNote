@@ -4,6 +4,8 @@ import { useState } from "react";
 import { NeedRun } from "@/components/app/NeedRun";
 import { useWorkspace } from "@/components/app/WorkspaceProvider";
 import { extractFredSeries } from "@/components/studio/ReportCharts";
+import { LiteraturePanel } from "@/components/studio/LiteraturePanel";
+import type { ExtractedLiteratureEstimate } from "@/lib/mcp/openalex";
 import { buildRunEconomicModel } from "@/lib/economics/engine";
 import { downloadCsvBundle } from "@/lib/reports/reproducibility";
 
@@ -186,7 +188,7 @@ export function SourcesDesk() {
                           <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--ink)]">
                             {first?.date} → {last?.date} (N={s.points.length})
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[10px] text-[#8fbf9a]">
+                          <td className="px-3 py-2.5 font-mono text-[10px] text-[var(--ok)]">
                             {vintageMode === "realtime_as_of"
                               ? "ALFRED Real-Time"
                               : `FRED (${s.vintage ?? "latest"})`}
@@ -219,15 +221,15 @@ export function SourcesDesk() {
 
           <div className="grid gap-3">
             {spans.length === 0 && citations.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
+              <p className="empty-state">
                 No live spans attached yet. Run a policy question to pull live series and OpenAlex literature.
               </p>
             ) : null}
 
             {spans.map((span, index) => (
               <article key={`${span.spanId}-${index}`} className="source-card">
-                <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--copper)]">
-                  Live MCP Span · {span.source} · {span.nodeTitle} · [{span.status}]
+                <p className="kicker">
+                  Live span · {span.source} · {span.nodeTitle} · [{span.status}]
                 </p>
                 <h2 className="mt-1 font-[family-name:var(--font-display)] text-base sm:text-lg">
                   {span.url ? (
@@ -235,7 +237,6 @@ export function SourcesDesk() {
                       href={span.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="hover:text-[var(--copper)]"
                     >
                       {span.label} ↗
                     </a>
@@ -251,32 +252,31 @@ export function SourcesDesk() {
               </article>
             ))}
 
-            {citations.map((citation, index) => (
-              <article key={`${citation.url ?? citation.title}-${index}`} className="source-card">
-                <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--copper)]">
-                  Literature / Official Citation · {citation.analysisTitle}
-                </p>
-                <h2 className="mt-1 font-[family-name:var(--font-display)] text-base sm:text-lg">
-                  {citation.url ? (
-                    <a
-                      href={citation.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-[var(--copper)]"
-                    >
-                      {citation.title} ↗
-                    </a>
-                  ) : (
-                    citation.title
-                  )}
-                </h2>
-                {citation.note ? (
-                  <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-                    {citation.note}
-                  </p>
-                ) : null}
-              </article>
-            ))}
+            {citations.length > 0 ? (
+              <LiteraturePanel
+                items={citations.map((citation) => {
+                  const estimateMatch = citation.note?.match(
+                    /Extracted estimate:\s*([+-]?\d+(?:\.\d+)?)/i,
+                  );
+                  const pointEstimate = estimateMatch?.[1]
+                    ? Number.parseFloat(estimateMatch[1])
+                    : undefined;
+                  const isEstimate = Number.isFinite(pointEstimate);
+                  return {
+                    workId: citation.url || citation.title,
+                    title: citation.title,
+                    url: citation.url,
+                    quoteSpan: citation.note,
+                    pointEstimate: isEstimate ? pointEstimate : undefined,
+                    numericKind: isEstimate ? "effect_size" : undefined,
+                    honestyLabel: isEstimate
+                      ? `Literature estimate (${citation.title})`
+                      : `Literature citation (${citation.title})`,
+                  } satisfies ExtractedLiteratureEstimate;
+                })}
+                emptyMessage="No OpenAlex literature is attached to this run yet."
+              />
+            ) : null}
           </div>
         </div>
       </section>

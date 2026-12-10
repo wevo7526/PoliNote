@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { WorkspaceProvider } from "@/components/app/WorkspaceProvider";
+import { PAGE_META } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "PoliNote",
+  title: PAGE_META.run.title,
+  description: PAGE_META.run.description,
 };
 
 export default function AppLayout({ children }: { children: ReactNode }) {

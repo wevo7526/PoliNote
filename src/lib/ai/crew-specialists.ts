@@ -788,7 +788,9 @@ export async function* streamMcpSpecialists(input: {
       const existing = findByKey(nodes, input.runId, "ev_openalex");
       const firstWork = works[0]!;
       const quoteNote =
-        firstWork.pointEstimate !== undefined && firstWork.quoteSpan
+        firstWork.numericKind === "effect_size" &&
+        firstWork.pointEstimate !== undefined &&
+        firstWork.quoteSpan
           ? `Extracted estimate: ${firstWork.pointEstimate} ${firstWork.unitsOrMetric ?? ""} — “${firstWork.quoteSpan}”`
           : lit.span.citation;
       let node =
