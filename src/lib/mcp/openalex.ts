@@ -58,46 +58,105 @@ export function reconstructAbstract(
 }
 
 const NUMBER_RE =
-  /([+-]?\d+(?:\.\d+)?)\s*(%|percent|percentage points?|pp\b|basis points?|log points?)?/gi;
+  /([+-]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))\s*(percentage points?|basis points?|log points?|percent|%|pp\b)?/gi;
 
-const COUNT_UNIT_RE =
-  /\b(changes?|observations?|workers?|employees?|firms?|plants?|establishments?|households?|individuals?|respondents?|participants?|states?|cities?|counties|countries|studies|papers|articles|estimates|events?|episodes?|reforms?)\b/i;
+const TOKEN_WINDOW = 5;
 
-const SHARE_RE =
-  /\b(share|proportion|fraction|composition|% of|percent of|percentage of|account(?:s|ed)? for|compris(?:e|es|ed))\b/i;
+const COUNT_NOUN_RE =
+  /^(changes?|observations?|workers?|employees?|firms?|plants?|establishments?|households?|individuals?|respondents?|participants?|states?|cities?|counties|countries|studies|papers|articles|events?|episodes?|reforms?)$/i;
 
-const EFFECT_CUE_RE =
-  /\b(elasticit(?:y|ies)|pass-?through|coefficient|point estimate|\bbeta\b|\bβ\b|(?:increas|decreas|reduc|rais|lower)(?:e|es|ed|ing)\b.{0,60}\bby\b|effect of|estimated (?:effect|impact|elasticity)|treatment effect|semi-elasticity)\b/i;
+const LOCAL_EFFECT_RE =
+  /\b(elasticit(?:y|ies)|pass-?through|coefficient|point estimate|\bbeta\b|\bβ\b|treatment effect|semi-elasticity|effect of|estimated (?:effect|impact|elasticity))\b/i;
+
+export type ClassifiedLiteratureNumber = {
+  value: number;
+  kind: LiteratureNumericKind;
+  raw: string;
+};
+
+function parseLiteratureNumber(raw: string): number {
+  return Number.parseFloat(raw.replace(/,/g, ""));
+}
+
+function tokenizeSide(text: string, fromEnd: boolean, limit: number): string[] {
+  const tokens = text
+    .trim()
+    .split(/\s+/)
+    .map((token) => token.replace(/^[^A-Za-z0-9%nN=+-]+|[^A-Za-z0-9%]+$/g, ""))
+    .filter(Boolean);
+  return fromEnd ? tokens.slice(-limit) : tokens.slice(0, limit);
+}
 
 function classifyLiteratureNumber(
   sentence: string,
   value: number,
   unit: string | undefined,
   matchIndex: number,
+  matchLength: number,
 ): LiteratureNumericKind | "skip" {
-  if (value >= 1900 && value <= 2100 && !unit) return "skip";
+  const beforeTokens = tokenizeSide(sentence.slice(0, matchIndex), true, TOKEN_WINDOW);
+  const afterTokens = tokenizeSide(
+    sentence.slice(matchIndex + matchLength),
+    false,
+    TOKEN_WINDOW,
+  );
+  const beforeJoined = beforeTokens.join(" ");
+  const afterJoined = afterTokens.join(" ");
+  const localWindow = `${beforeJoined} ${afterJoined}`.trim();
+  const firstAfter = afterTokens[0]?.toLowerCase();
+  const secondAfter = afterTokens[1]?.toLowerCase();
 
-  const before = sentence.slice(Math.max(0, matchIndex - 28), matchIndex);
-  const after = sentence.slice(matchIndex, matchIndex + 48);
-
-  if (/\b(?:n|N)\s*=\s*$/.test(before) || /\bsample of\s*$/i.test(before)) {
+  if (/\b(?:n|N)\s*=$/.test(beforeJoined) || /(?:^|\s)(?:n|N)=$/.test(beforeJoined)) {
     return "count";
   }
-  if (COUNT_UNIT_RE.test(after) && !EFFECT_CUE_RE.test(sentence)) {
+  if (/\bsample of$/i.test(beforeJoined)) {
     return "count";
   }
-  if (SHARE_RE.test(sentence) && !EFFECT_CUE_RE.test(sentence)) {
+  if (afterTokens.some((token) => COUNT_NOUN_RE.test(token))) {
+    return "count";
+  }
+  if (
+    (unit && /^(?:%|percent)$/i.test(unit) && firstAfter === "of") ||
+    (firstAfter === "percent" && secondAfter === "of") ||
+    (firstAfter === "%" && secondAfter === "of")
+  ) {
     return "share";
   }
-  if (EFFECT_CUE_RE.test(sentence)) return "effect_size";
+  if (LOCAL_EFFECT_RE.test(localWindow)) {
+    return "effect_size";
+  }
   if (unit && /percentage points?|pp\b|basis points?|log points?/i.test(unit)) {
     return "effect_size";
   }
-  // Bare percents without effect language are usually shares, not elasticities.
-  if (unit && /%|percent/i.test(unit) && !EFFECT_CUE_RE.test(sentence)) {
+  if (unit && /^(?:%|percent)$/i.test(unit)) {
     return "share";
   }
+  if (value >= 1900 && value <= 2100 && !unit) return "skip";
   return "skip";
+}
+
+/** Classify each number from a 3–5 token window around it, not the whole sentence. */
+export function classifyNumbersInText(text: string): ClassifiedLiteratureNumber[] {
+  if (!text) return [];
+  const found: ClassifiedLiteratureNumber[] = [];
+  NUMBER_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = NUMBER_RE.exec(text)) !== null) {
+    const raw = match[1];
+    if (!raw) continue;
+    const value = parseLiteratureNumber(raw);
+    if (!Number.isFinite(value)) continue;
+    const kind = classifyLiteratureNumber(
+      text,
+      value,
+      match[2],
+      match.index,
+      match[0].length,
+    );
+    if (kind === "skip") continue;
+    found.push({ value, kind, raw });
+  }
+  return found;
 }
 
 /**
@@ -143,10 +202,16 @@ export function extractEstimateFromAbstract(
     while ((match = NUMBER_RE.exec(sentence)) !== null) {
       const raw = match[1];
       if (!raw) continue;
-      const val = Number.parseFloat(raw);
+      const val = parseLiteratureNumber(raw);
       if (!Number.isFinite(val)) continue;
       const unit = match[2];
-      const kind = classifyLiteratureNumber(sentence, val, unit, match.index);
+      const kind = classifyLiteratureNumber(
+        sentence,
+        val,
+        unit,
+        match.index,
+        match[0].length,
+      );
       if (kind !== "effect_size") continue;
 
       const seMatch = sentence.match(

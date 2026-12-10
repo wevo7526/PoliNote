@@ -11,6 +11,7 @@ import {
   publicModelError,
 } from "../src/lib/ai/provider-errors";
 import {
+  classifyNumbersInText,
   extractEstimateFromAbstract,
   literatureHonestyLabel,
 } from "../src/lib/mcp/openalex";
@@ -65,6 +66,51 @@ test("literature extractor: percentage-point treatment effects are estimates", (
   );
   assert.equal(extracted.pointEstimate, 1.5);
   assert.equal(extracted.numericKind, "effect_size");
+});
+
+test("literature extractor: 138 minimum-wage changes stay a count next to effect language", () => {
+  const abstract =
+    "We estimate the employment effect of the policy using 138 prominent state-level minimum wage changes over 1979–2016.";
+  const numbers = classifyNumbersInText(abstract);
+  const changeCount = numbers.find((item) => item.value === 138);
+  assert.deepEqual(changeCount, { value: 138, kind: "count", raw: "138" });
+  const extracted = extractEstimateFromAbstract({}, abstract);
+  assert.equal(extracted.pointEstimate, undefined);
+  assert.notEqual(extracted.numericKind, "effect_size");
+  assert.equal(
+    literatureHonestyLabel("Cengiz et al. (2019)", extracted).startsWith(
+      "Literature estimate",
+    ),
+    false,
+  );
+});
+
+test("literature extractor: 75 percent of a wage increase is a share, not an estimate", () => {
+  const abstract =
+    "The estimated effect of the policy is that 75 percent of the minimum wage increase was paid by consumers through higher prices.";
+  const numbers = classifyNumbersInText(abstract);
+  const share = numbers.find((item) => item.value === 75);
+  assert.equal(share?.kind, "share");
+  assert.equal(share?.value, 75);
+  const extracted = extractEstimateFromAbstract({}, abstract);
+  assert.equal(extracted.pointEstimate, undefined);
+  assert.notEqual(extracted.numericKind, "effect_size");
+});
+
+test("literature extractor: 3,000 firms is a count and 0.4 is the coefficient", () => {
+  const abstract = "Using data on 3,000 firms, we find a coefficient of 0.4";
+  const numbers = classifyNumbersInText(abstract);
+  assert.deepEqual(
+    numbers.map((item) => ({ value: item.value, kind: item.kind })),
+    [
+      { value: 3000, kind: "count" },
+      { value: 0.4, kind: "effect_size" },
+    ],
+  );
+  const extracted = extractEstimateFromAbstract({}, abstract);
+  assert.equal(extracted.pointEstimate, 0.4);
+  assert.equal(extracted.numericKind, "effect_size");
+  assert.ok(extracted.quoteSpan?.includes("0.4"));
 });
 
 test("public model error: expired or invalid API keys are user-facing", () => {

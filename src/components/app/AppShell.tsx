@@ -28,7 +28,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     runs,
     activeId,
     snapshot,
-    healthStatus,
     creating,
     createError,
     selectProject,
@@ -44,7 +43,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  const [dismissedWarnings, setDismissedWarnings] = useState(false);
 
   const isSandbox = pathname.startsWith("/app/sandbox");
   const isProjectPage = pathname.startsWith("/app/project");
@@ -381,24 +379,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="studio-main relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {!dismissedWarnings && healthStatus === "degraded" ? (
-          <div
-            role="status"
-            className="status-banner"
-          >
-            <p>
-              Some live services are degraded. Estimates and the crew may be limited until they recover.
-            </p>
-            <button
-              type="button"
-              className="node-action shrink-0"
-              onClick={() => setDismissedWarnings(true)}
-            >
-              Dismiss
-            </button>
-          </div>
-        ) : null}
-
         {isRunSpace && activeId ? (
           <header className="workspace-topbar">
             <div className="flex min-w-0 items-center gap-2 text-xs">

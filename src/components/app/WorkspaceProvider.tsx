@@ -37,7 +37,6 @@ type WorkspaceContextValue = {
   activeId: string | null;
   snapshot: RunSnapshot | null;
   snapshotsById: Record<string, RunSnapshot>;
-  healthStatus: "ok" | "degraded" | "unknown";
   creating: boolean;
   createError: string | null;
   loadingRun: boolean;
@@ -136,9 +135,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [activeId, setActiveId] = useState<string | null>(runFromUrl);
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
   const [snapshotsById, setSnapshotsById] = useState<Record<string, RunSnapshot>>({});
-  const [healthStatus, setHealthStatus] = useState<"ok" | "degraded" | "unknown">(
-    "unknown",
-  );
   const [creating, setCreating] = useState(false);
   const [loadingRun, setLoadingRun] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -169,26 +165,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await fetch("/api/health", {
-          credentials: "same-origin",
-        });
-        if (!res.ok || cancelled) return;
-        const payload = (await res.json()) as { status?: string };
-        if (cancelled) return;
-        setHealthStatus(payload.status === "ok" ? "ok" : "degraded");
-      } catch {
-        if (!cancelled) setHealthStatus("degraded");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Hydrate UI cache on mount, then sync with HttpOnly-cookie-bound server session
   useEffect(() => {
@@ -807,7 +783,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       activeId,
       snapshot,
       snapshotsById,
-      healthStatus,
       creating,
       createError,
       loadingRun,
@@ -831,7 +806,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       activeId,
       snapshot,
       snapshotsById,
-      healthStatus,
       creating,
       createError,
       loadingRun,
