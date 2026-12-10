@@ -5,6 +5,7 @@ import { workingStatus } from "@/lib/ai/crew-events";
 import {
   buildProviderSearchQuery,
   deriveObservationWindow,
+  orderSeriesForScope,
   selectAndValidateLiveSeries,
   type SeriesSelectionReport,
 } from "@/lib/data/selector";
@@ -405,6 +406,7 @@ export async function* streamMcpSpecialists(input: {
   preferredMethod?: EconometricMethodId;
   hypothesizedDirection?: "positive" | "negative" | "ambiguous";
   candidateSeriesIds?: string[];
+  instrumentSeriesIds?: string[];
 }): AsyncGenerator<CrewStreamEvent, McpSpecialistsResult> {
   const allow = input.contract.mcpAllowlist;
   const methods = new Set(input.scope.allowedMethods);
@@ -420,6 +422,12 @@ export async function* streamMcpSpecialists(input: {
   const resolvedPolicyDate =
     input.contract.policyDate ?? input.queries.policyDate ?? null;
 
+  const outcomeScope = {
+    instrument: input.contract.instrument,
+    target: input.contract.target,
+    question: input.contract.question,
+  };
+
   // 1. Live Series Selection & Metadata Validation via Data Scout (metadata only — zero observations fetched yet)
   let selectionReport: SeriesSelectionReport | null = null;
   if (allow["econ-series"]) {
@@ -431,6 +439,8 @@ export async function* streamMcpSpecialists(input: {
         extraQueries: [input.queries.fred, input.queries.macro],
         proposedSeriesIds: input.candidateSeriesIds,
         maxSelected: 3,
+        scope: outcomeScope,
+        instrumentSeriesIds: input.instrumentSeriesIds,
       });
       for (const err of selectionReport.providerErrors) {
         dataErrors.push(err.message);
@@ -513,8 +523,22 @@ export async function* streamMcpSpecialists(input: {
       Array.isArray((seriesSearch.data as { series?: FredSeries[] }).series)
         ? (seriesSearch.data as { series: FredSeries[] }).series
         : [];
-    for (const s of list.slice(0, 3)) {
-      if (s.id) selectedIds.push({ id: s.id, title: s.title, units: s.units });
+    const guarded = orderSeriesForScope(
+      list.flatMap((s) => (s.id ? [{ id: s.id, title: s.title, units: s.units }] : [])),
+      outcomeScope,
+      input.instrumentSeriesIds,
+    );
+    if (guarded.outcomeId) {
+      selectedIds.push(...guarded.ordered.slice(0, 3));
+    }
+    const instrumentOnly =
+      guarded.instrumentSeriesIds.length > 0
+        ? guarded.instrumentSeriesIds
+        : (selectionReport?.outcomeSelection?.instrumentSeriesIds ?? []);
+    if (selectedIds.length === 0 && instrumentOnly.length > 0) {
+      dataErrors.push(
+        `Data unavailable: no outcome series distinct from the policy instrument (${instrumentOnly.join(", ")}) was found, so no estimate was run.`,
+      );
     }
   }
 

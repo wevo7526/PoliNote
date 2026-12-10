@@ -8,6 +8,7 @@ import {
   workingStatus,
 } from "@/lib/ai/crew-events";
 import { isProviderAuthError } from "@/lib/ai/provider-errors";
+import { SCOPER_SERIES_GUIDANCE } from "@/lib/ai/scoper-series-guidance";
 import {
   applyCriticWalls,
   draftCitesNodes,
@@ -64,6 +65,7 @@ type ScopeStep = {
   hypothesizedDirection: "positive" | "negative" | "ambiguous";
   preferredMethod: EconometricMethodId;
   candidateSeriesIds: string[];
+  instrumentSeriesIds: string[];
   scope: ScopeFields;
 };
 
@@ -167,7 +169,7 @@ policyDateSource: Cite the specific statute, public law number, executive order,
 
 instrument: Inventory the statutory tools — appropriations, tax rates, tariffs, regulation, procurement, or monetary rules. Separate enacted policy from proposals.
 
-target: Name the outcome series to be estimated, the unit of analysis, geography, and treatment/control candidates.
+target: Name the outcome series to be estimated — the variable the question says was affected, never the policy instrument — plus the unit of analysis, geography, and treatment/control candidates.
 
 identificationStrategy: Name the econometric estimator from the catalog (Event Study, Jordà Local Projections, Difference-in-Differences, Synthetic Control, ARIMA Counterfactual, Chow/Bai-Perron Break Test), its identifying assumptions, and named confounders in the observation window.
 
@@ -394,6 +396,10 @@ function validateAndParseScope(raw: unknown, question: string): ScopeStep {
   const rawSeriesIds = asArray(root.candidateSeriesIds ?? scope.candidateSeriesIds)
     .map((item) => (typeof item === "string" ? item.trim().toUpperCase() : ""))
     .filter((id) => /^[A-Z0-9_]{2,24}$/.test(id));
+  const instrumentSeriesIds = asArray(root.instrumentSeriesIds ?? scope.instrumentSeriesIds)
+    .map((item) => (typeof item === "string" ? item.trim().toUpperCase() : ""))
+    .filter((id) => /^[A-Z0-9_]{2,24}$/.test(id))
+    .slice(0, 3);
 
   const methods = asArray(scope.allowedMethods)
     .map((item) => pick(item, METHODS, "literature"))
@@ -415,6 +421,7 @@ function validateAndParseScope(raw: unknown, question: string): ScopeStep {
     hypothesizedDirection,
     preferredMethod,
     candidateSeriesIds: rawSeriesIds.slice(0, 4),
+    instrumentSeriesIds,
     scope: {
       jurisdiction: asString(scope.jurisdiction, ""),
       horizon: horizonStr,
@@ -778,7 +785,7 @@ export async function* streamCrewTurn(input: {
 - runTitle (max 80 chars)
 - hypothesizedDirection ("positive" | "negative" | "ambiguous")
 - preferredMethod ("event_study" | "local_projections_jorda" | "arima_forecast_counterfactual" | "descriptive_newey_west" | "did_twfe" | "synthetic_control")
-- candidateSeriesIds: array of 2 to 3 official FRED series IDs (e.g. ["PNFI", "GPDIC1"] for nonresidential investment, ["IMPGS", "CPIAUCSL"] for tariffs/trade, ["HOUST", "CUSR0000SEHA"] for housing/zoning, ["PAYEMS", "UNRATE"] for labor/wages, ["FEDFUNDS", "CPIAUCSL"] for monetary policy, ["INDPRO", "MANEMP"] for industrial policy). First ID is the primary outcome series; second ID is the comparison/donor series.
+${SCOPER_SERIES_GUIDANCE}
 - policyDate ("YYYY-MM-DD" enactment/effective date of the policy instrument, or a reference reform date in YYYY-MM-DD format)
 - policyDateSource (statutory citation, Public Law number, Federal Register notice, or Congress record for policyDate)
 - scope: { jurisdiction, horizon, policyDate, policyDateSource, objective, instrument, target, identificationStrategy, distributionalCut, baseline, allowedMethods, forbiddenMoves }
@@ -930,6 +937,7 @@ Keys like con_legal, mech_channel, claim_core, inc_region, unc_id, cf_baseline.`
     preferredMethod: scopeOut.preferredMethod,
     hypothesizedDirection: scopeOut.hypothesizedDirection,
     candidateSeriesIds: scopeOut.candidateSeriesIds,
+    instrumentSeriesIds: scopeOut.instrumentSeriesIds,
   });
   for (const node of mcpResult.nodes) {
     liveNodes.set(node.id, node);

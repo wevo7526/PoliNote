@@ -97,6 +97,43 @@ test("literature extractor: 75 percent of a wage increase is a share, not an est
   assert.notEqual(extracted.numericKind, "effect_size");
 });
 
+test("literature extractor: Section 232 is a statute number, not an estimate", () => {
+  const abstract =
+    "We estimate the effect of the 2018 Section 232 steel tariffs on downstream manufacturing employment.";
+  assert.deepEqual(classifyNumbersInText(abstract), []);
+  const extracted = extractEstimateFromAbstract({}, abstract);
+  assert.equal(extracted.pointEstimate, undefined);
+  assert.notEqual(extracted.numericKind, "effect_size");
+  assert.equal(
+    literatureHonestyLabel("Steel tariffs paper (2020)", extracted).startsWith(
+      "Literature estimate",
+    ),
+    false,
+  );
+});
+
+test("literature extractor: statute and law citations are skipped, real estimates are kept", () => {
+  for (const abstract of [
+    "We study the effect of Public Law 115-97 on business investment.",
+    "We study the effect of Pub. L. No. 115-97 on business investment.",
+    "Tariffs imposed under Sec. 232 have an estimated effect on prices.",
+    "The effect of § 301 tariffs under 19 U.S.C. 2411 and Sections 201 and 232 was examined.",
+    "The effect of Title 42 and Article 3 under Chapter 11 and Rule 10b-5 is discussed.",
+  ]) {
+    assert.equal(
+      extractEstimateFromAbstract({}, abstract).pointEstimate,
+      undefined,
+      abstract,
+    );
+  }
+  const withEstimate = extractEstimateFromAbstract(
+    {},
+    "Following the Section 232 tariffs, we estimate an employment elasticity of -0.08.",
+  );
+  assert.equal(withEstimate.pointEstimate, -0.08);
+  assert.equal(withEstimate.numericKind, "effect_size");
+});
+
 test("literature extractor: 3,000 firms is a count and 0.4 is the coefficient", () => {
   const abstract = "Using data on 3,000 firms, we find a coefficient of 0.4";
   const numbers = classifyNumbersInText(abstract);

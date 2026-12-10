@@ -68,6 +68,27 @@ const COUNT_NOUN_RE =
 const LOCAL_EFFECT_RE =
   /\b(elasticit(?:y|ies)|pass-?through|coefficient|point estimate|\bbeta\b|\bβ\b|treatment effect|semi-elasticity|effect of|estimated (?:effect|impact|elasticity))\b/i;
 
+const STATUTE_NUMBER = String.raw`\d+(?:[A-Za-z]|\([A-Za-z0-9]+\))*(?:[-–.]\d+(?:[A-Za-z]|\([A-Za-z0-9]+\))*)*`;
+const STATUTE_CITATION_RE = new RegExp(
+  [
+    String.raw`(?:§+\s*|\b(?:sections?|sec\.|titles?|acts?|articles?|art\.|chapters?|ch\.|rules?)\s+|\bNo\.\s*)${STATUTE_NUMBER}(?:\s*(?:,|and|or|&)\s*${STATUTE_NUMBER})*`,
+    String.raw`\b(?:Public\s+Laws?|Pub\.?\s*L\.?|P\.\s?L\.)\s*(?:No\.\s*)?\d+\s*[-–]\s*\d+`,
+    String.raw`\b\d+\s+(?:U\.?\s?S\.?\s?C\.?\s?A?\.?|Stat\.|C\.?F\.?R\.?)(?:\s*§*\s*${STATUTE_NUMBER})?`,
+  ].join("|"),
+  "gi",
+);
+
+/** True when the number at `index` is part of a statute or law citation (Section 232, § 301, Public Law 115-97). */
+function isStatuteCitationNumber(text: string, index: number): boolean {
+  STATUTE_CITATION_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = STATUTE_CITATION_RE.exec(text)) !== null) {
+    if (index >= match.index && index < match.index + match[0].length) return true;
+    if (match[0].length === 0) STATUTE_CITATION_RE.lastIndex += 1;
+  }
+  return false;
+}
+
 export type ClassifiedLiteratureNumber = {
   value: number;
   kind: LiteratureNumericKind;
@@ -94,6 +115,8 @@ function classifyLiteratureNumber(
   matchIndex: number,
   matchLength: number,
 ): LiteratureNumericKind | "skip" {
+  if (isStatuteCitationNumber(sentence, matchIndex)) return "skip";
+
   const beforeTokens = tokenizeSide(sentence.slice(0, matchIndex), true, TOKEN_WINDOW);
   const afterTokens = tokenizeSide(
     sentence.slice(matchIndex + matchLength),
@@ -115,6 +138,16 @@ function classifyLiteratureNumber(
   if (afterTokens.some((token) => COUNT_NOUN_RE.test(token))) {
     return "count";
   }
+  const matchedText = sentence.slice(matchIndex, matchIndex + matchLength);
+  if (
+    !unit &&
+    Number.isInteger(value) &&
+    value >= 1900 &&
+    value <= 2100 &&
+    !matchedText.includes(",")
+  ) {
+    return "skip";
+  }
   if (
     (unit && /^(?:%|percent)$/i.test(unit) && firstAfter === "of") ||
     (firstAfter === "percent" && secondAfter === "of") ||
@@ -131,7 +164,6 @@ function classifyLiteratureNumber(
   if (unit && /^(?:%|percent)$/i.test(unit)) {
     return "share";
   }
-  if (value >= 1900 && value <= 2100 && !unit) return "skip";
   return "skip";
 }
 
@@ -170,8 +202,9 @@ export function extractEstimateFromAbstract(
 ): Omit<ExtractedLiteratureEstimate, "workId" | "title" | "year" | "doi" | "url" | "source" | "honestyLabel"> {
   if (!abstractText) return {};
 
+  // Do not split after initials or legal abbreviations (U.S.C., Pub. L., Sec., No.), so citations stay with their numbers.
   const sentences = abstractText
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b(?:Sec|Secs|No|Nos|Art|Ch|Pub|Stat|al|vs|Ref)\.)\s+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 20);
 
