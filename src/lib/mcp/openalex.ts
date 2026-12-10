@@ -17,6 +17,8 @@ type OpenAlexWork = {
   };
 };
 
+export type LiteratureNumericKind = "effect_size" | "count" | "share";
+
 export type ExtractedLiteratureEstimate = {
   workId: string;
   title: string;
@@ -24,13 +26,15 @@ export type ExtractedLiteratureEstimate = {
   doi?: string;
   url?: string;
   source?: string;
-  /** Extracted numeric elasticity / effect ONLY when accompanied by a verbatim quoteSpan from the abstract. */
+  /** True effect-size estimate only. Counts and shares are never stored here. */
   pointEstimate?: number;
   standardError?: number;
   unitsOrMetric?: string;
   method?: string;
   sampleWindow?: string;
   quoteSpan?: string;
+  /** How the extracted number should be labeled in the literature panel. */
+  numericKind?: LiteratureNumericKind;
   honestyLabel: string;
 };
 
@@ -53,12 +57,56 @@ export function reconstructAbstract(
   return wordsByPos.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 
+const NUMBER_RE =
+  /([+-]?\d+(?:\.\d+)?)\s*(%|percent|percentage points?|pp\b|basis points?|log points?)?/gi;
+
+const COUNT_UNIT_RE =
+  /\b(changes?|observations?|workers?|employees?|firms?|plants?|establishments?|households?|individuals?|respondents?|participants?|states?|cities?|counties|countries|studies|papers|articles|estimates|events?|episodes?|reforms?)\b/i;
+
+const SHARE_RE =
+  /\b(share|proportion|fraction|composition|% of|percent of|percentage of|account(?:s|ed)? for|compris(?:e|es|ed))\b/i;
+
+const EFFECT_CUE_RE =
+  /\b(elasticit(?:y|ies)|pass-?through|coefficient|point estimate|\bbeta\b|\bβ\b|(?:increas|decreas|reduc|rais|lower)(?:e|es|ed|ing)\b.{0,60}\bby\b|effect of|estimated (?:effect|impact|elasticity)|treatment effect|semi-elasticity)\b/i;
+
+function classifyLiteratureNumber(
+  sentence: string,
+  value: number,
+  unit: string | undefined,
+  matchIndex: number,
+): LiteratureNumericKind | "skip" {
+  if (value >= 1900 && value <= 2100 && !unit) return "skip";
+
+  const before = sentence.slice(Math.max(0, matchIndex - 28), matchIndex);
+  const after = sentence.slice(matchIndex, matchIndex + 48);
+
+  if (/\b(?:n|N)\s*=\s*$/.test(before) || /\bsample of\s*$/i.test(before)) {
+    return "count";
+  }
+  if (COUNT_UNIT_RE.test(after) && !EFFECT_CUE_RE.test(sentence)) {
+    return "count";
+  }
+  if (SHARE_RE.test(sentence) && !EFFECT_CUE_RE.test(sentence)) {
+    return "share";
+  }
+  if (EFFECT_CUE_RE.test(sentence)) return "effect_size";
+  if (unit && /percentage points?|pp\b|basis points?|log points?/i.test(unit)) {
+    return "effect_size";
+  }
+  // Bare percents without effect language are usually shares, not elasticities.
+  if (unit && /%|percent/i.test(unit) && !EFFECT_CUE_RE.test(sentence)) {
+    return "share";
+  }
+  return "skip";
+}
+
 /**
  * Deterministic extractor for empirical estimates reported inside a paper abstract.
- * Only populates `pointEstimate` when an explicit numeric sentence (`quoteSpan`) is present in the text.
+ * Only populates `pointEstimate` for true effect sizes (elasticities, pp effects,
+ * coefficients). Counts and compositional shares are left unlabeled as estimates.
  */
 export function extractEstimateFromAbstract(
-  work: OpenAlexWork,
+  _work: OpenAlexWork,
   abstractText: string,
 ): Omit<ExtractedLiteratureEstimate, "workId" | "title" | "year" | "doi" | "url" | "source" | "honestyLabel"> {
   if (!abstractText) return {};
@@ -87,44 +135,50 @@ export function extractEstimateFromAbstract(
 
   const windowMatch = abstractText.match(/\b(19\d{2}|20\d{2})\s*(?:to|–|-|—)\s*(19\d{2}|20\d{2})\b/);
   const sampleWindow = windowMatch ? `${windowMatch[1]}–${windowMatch[2]}` : undefined;
+  const base = { method, sampleWindow };
 
-  // Match sentences reporting an elasticity, percentage effect, or coefficient
   for (const sentence of sentences) {
-    if (
-      !/elasticity|pass-through|effect|increase|decrease|reduce|raise|estimate|percent|%/i.test(
-        sentence,
-      )
-    ) {
-      continue;
+    NUMBER_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = NUMBER_RE.exec(sentence)) !== null) {
+      const raw = match[1];
+      if (!raw) continue;
+      const val = Number.parseFloat(raw);
+      if (!Number.isFinite(val)) continue;
+      const unit = match[2];
+      const kind = classifyLiteratureNumber(sentence, val, unit, match.index);
+      if (kind !== "effect_size") continue;
+
+      const seMatch = sentence.match(
+        /(?:standard error|SE|s\.e\.)\s*(?:of|=|:)?\s*([0-9]+(?:\.[0-9]+)?)/i,
+      );
+      const se = seMatch?.[1] ? Number.parseFloat(seMatch[1]) : undefined;
+
+      return {
+        ...base,
+        pointEstimate: val,
+        standardError: Number.isFinite(se) ? se : undefined,
+        unitsOrMetric: unit || "reported effect",
+        quoteSpan: sentence.slice(0, 320),
+        numericKind: "effect_size",
+      };
     }
-    const numMatch = sentence.match(
-      /([+-]?\d+(?:\.\d+)?)\s*(%|percent|percentage points|basis points|log points)?/i,
-    );
-    if (!numMatch?.[1]) continue;
-    const val = Number.parseFloat(numMatch[1]);
-    if (!Number.isFinite(val)) continue;
-    // Skip years like 2018 or 1995
-    if (val >= 1900 && val <= 2100 && !numMatch[2]) continue;
-
-    const seMatch = sentence.match(
-      /(?:standard error|SE|s\.e\.)\s*(?:of|=|:)?\s*([0-9]+(?:\.[0-9]+)?)/i,
-    );
-    const se = seMatch?.[1] ? Number.parseFloat(seMatch[1]) : undefined;
-
-    return {
-      pointEstimate: val,
-      standardError: Number.isFinite(se) ? se : undefined,
-      unitsOrMetric: numMatch[2] || "reported effect",
-      method,
-      sampleWindow,
-      quoteSpan: sentence.slice(0, 320),
-    };
   }
 
-  return {
-    method,
-    sampleWindow,
-  };
+  return base;
+}
+
+export function literatureHonestyLabel(
+  citeRef: string,
+  extracted: Pick<ExtractedLiteratureEstimate, "pointEstimate" | "numericKind">,
+): string {
+  if (
+    extracted.pointEstimate !== undefined &&
+    extracted.numericKind === "effect_size"
+  ) {
+    return `Literature estimate (${citeRef})`;
+  }
+  return `Literature citation (${citeRef})`;
 }
 
 const OPENALEX_STOP_WORDS = new Set([
@@ -237,7 +291,7 @@ export async function searchLiterature(
           url: workUrl,
           source,
           ...extracted,
-          honestyLabel: `Literature estimate (${citeRef})`,
+          honestyLabel: literatureHonestyLabel(citeRef, extracted),
         };
       });
 

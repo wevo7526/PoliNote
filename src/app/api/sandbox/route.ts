@@ -2,9 +2,9 @@ import {
   streamSandboxTurn,
   type SandboxStreamEvent,
 } from "@/lib/ai/sandbox";
+import { enforceOpenAiRouteLimits } from "@/lib/ai-limits";
 import { toTypedApiError } from "@/lib/env";
 import { redactSecrets } from "@/lib/mcp/http";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { getSessionUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -26,15 +26,13 @@ export async function POST(request: Request) {
       { status: typed.status },
     );
   }
-  const rate = await checkRateLimit(`sandbox:${userId}`, 30, 60_000);
-  if (!rate.allowed) {
-    return Response.json(
-      {
-        error: `Rate limit reached. Please wait ${Math.ceil(rate.resetInMs / 1000)}s.`,
-      },
-      { status: 429 },
-    );
-  }
+  const limited = await enforceOpenAiRouteLimits(
+    request,
+    `sandbox:${userId}`,
+    30,
+    60_000,
+  );
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as {
     prompt?: unknown;
     personaId?: unknown;

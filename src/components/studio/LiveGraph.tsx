@@ -14,6 +14,7 @@ import {
   layoutPolicyGraph,
   nodeLane,
 } from "@/lib/ai/layout";
+import { CHART_THEME } from "@/lib/ui/chart-theme";
 import {
   EDGE_KIND_TAXONOMY,
   NODE_KIND_TAXONOMY,
@@ -60,12 +61,12 @@ function edgeStroke(kind: DigressionEdge["kind"]): {
     return { color: "#b5a4d4", dash: "5 5", marker: "url(#arrow-alt)" };
   }
   if (kind === "depends_on") {
-    return { color: "rgba(243,238,228,0.42)", dash: "3 4", marker: "url(#arrow-muted)" };
+    return { color: CHART_THEME.edgeMuted, dash: "3 4", marker: "url(#arrow-muted)" };
   }
   if (kind === "supports" || kind === "causal") {
-    return { color: "#d4b483", marker: "url(#arrow-copper)" };
+    return { color: CHART_THEME.accent, marker: "url(#arrow-copper)" };
   }
-  return { color: "rgba(243,238,228,0.52)", marker: "url(#arrow-muted)" };
+  return { color: CHART_THEME.edgeMuted, marker: "url(#arrow-muted)" };
 }
 
 function wrapTwoLines(text: string, maxPerLine = 31): [string, string | null] {
@@ -339,7 +340,7 @@ export function LiveGraph({
 
       {/* Interactive Node Type Guide Drawer */}
       {showGuide ? (
-        <div className="border-b border-[var(--line)] bg-[#0e1015] px-4 py-3">
+        <div className="border-b border-[var(--line)] bg-[var(--paper-strong)] px-4 py-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--copper)]">
               Node Type Guide — What Each Box Means & What It Does
@@ -385,7 +386,7 @@ export function LiveGraph({
       ) : null}
 
       {/* Fixed-Height Explainer Strip (never mounts/unmounts on hover, preventing SVG layout shift) */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[#111319] px-4 text-xs">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 text-xs">
         {focusNode ? (
           <>
             <div className="flex min-w-0 items-center gap-2">
@@ -454,7 +455,7 @@ export function LiveGraph({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#d4b483" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={CHART_THEME.accent} />
             </marker>
             <marker
               id="arrow-attack"
@@ -487,7 +488,7 @@ export function LiveGraph({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="rgba(243,238,228,0.52)" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={CHART_THEME.edgeMuted} />
             </marker>
           </defs>
 
@@ -503,15 +504,15 @@ export function LiveGraph({
                   width={NODE_W + 20}
                   height={layout.spineBottom - 8}
                   rx={3}
-                  fill="rgba(243,238,228,0.018)"
-                  stroke="rgba(243,238,228,0.07)"
+                  fill="rgba(26,24,20,0.02)"
+                  stroke="rgba(26,24,20,0.08)"
                   strokeWidth={1}
                 />
                 <text
                   className="graph-lane-label"
                   x={x}
                   y={HEADER_Y}
-                  fill="#d4b483"
+                  fill={CHART_THEME.accent}
                   fontSize={10}
                   fontWeight={600}
                   letterSpacing={1.4}
@@ -541,7 +542,7 @@ export function LiveGraph({
                   y1={SPINE_START_Y - 10}
                   x2={x + NODE_W + 10}
                   y2={SPINE_START_Y - 10}
-                  stroke="rgba(243,238,228,0.07)"
+                  stroke="rgba(26,24,20,0.08)"
                   strokeWidth={1}
                 />
               </g>
@@ -555,15 +556,15 @@ export function LiveGraph({
             width={LANE_X.incidence + NODE_W - LANE_X.instrument + 20}
             height={Math.max(layout.bandBottom - layout.bandTop + 8, 108)}
             rx={3}
-            fill="rgba(212,180,131,0.025)"
-            stroke="rgba(212,180,131,0.16)"
+            fill="rgba(122,66,24,0.04)"
+            stroke="rgba(122,66,24,0.28)"
             strokeDasharray="4 4"
           />
           <text
             className="graph-lane-label"
             x={LANE_X.instrument}
             y={layout.bandTop + 20}
-            fill="#d4b483"
+            fill={CHART_THEME.accent}
             fontSize={10}
             fontWeight={600}
             letterSpacing={1.4}
@@ -623,7 +624,7 @@ export function LiveGraph({
                   width={pillW}
                   height={15}
                   rx={2}
-                  fill="rgba(11,12,15,0.92)"
+                  fill={CHART_THEME.surface}
                   stroke={stroke.color}
                   strokeWidth={0.7}
                 />
@@ -686,8 +687,8 @@ export function LiveGraph({
                   width={NODE_W}
                   height={NODE_H}
                   rx={3}
-                  fill={selected ? "rgba(212,180,131,0.14)" : "rgba(13,15,20,0.94)"}
-                  stroke={selected ? "#d4b483" : statusInfo.color}
+                  fill={selected ? CHART_THEME.accentSoft : CHART_THEME.surface}
+                  stroke={selected ? CHART_THEME.accent : statusInfo.color}
                   strokeWidth={selected ? 2.1 : 1.35}
                 />
 
@@ -747,7 +748,7 @@ export function LiveGraph({
                 <text
                   x={node.position.x + 14}
                   y={node.position.y + 40}
-                  fill="#f3eee4"
+                  fill={CHART_THEME.ink}
                   fontSize={12.5}
                   fontWeight={500}
                   pointerEvents="none"
@@ -758,7 +759,7 @@ export function LiveGraph({
                   <text
                     x={node.position.x + 14}
                     y={node.position.y + 56}
-                    fill="#f3eee4"
+                    fill={CHART_THEME.ink}
                     fontSize={12.5}
                     fontWeight={500}
                     pointerEvents="none"
@@ -785,7 +786,7 @@ export function LiveGraph({
                   y1={node.position.y + 66}
                   x2={node.position.x + NODE_W - 10}
                   y2={node.position.y + 66}
-                  stroke="rgba(243,238,228,0.08)"
+                  stroke={CHART_THEME.grid}
                   strokeWidth={1}
                   pointerEvents="none"
                 />
@@ -802,7 +803,7 @@ export function LiveGraph({
                   x={node.position.x + NODE_W - 10}
                   y={node.position.y + 79}
                   textAnchor="end"
-                  fill={spanCount > 0 ? "#8fbf9a" : "#9a9284"}
+                  fill={spanCount > 0 ? CHART_THEME.positive : CHART_THEME.muted}
                   fontSize={9}
                   fontWeight={spanCount > 0 ? 600 : 400}
                   pointerEvents="none"

@@ -33,6 +33,9 @@ export const EnvSchema = z.object({
     )
     .optional(),
   PYTHON_ECONOMETRICS_URL: z.string().trim().url().optional(),
+  AI_DAILY_REQUEST_CAP: z.string().trim().optional(),
+  AI_IP_RATE_MAX: z.string().trim().optional(),
+  AI_IP_RATE_WINDOW_MS: z.string().trim().optional(),
 });
 
 export type ValidatedEnv = z.infer<typeof EnvSchema>;
@@ -176,6 +179,7 @@ export type TypedApiError = {
     | "VALIDATION_ERROR"
     | "NOT_FOUND"
     | "RATE_LIMITED"
+    | "PROVIDER_AUTH"
     | "INTERNAL_ERROR";
   status: number;
   service: string;
@@ -267,6 +271,21 @@ export function toTypedApiError(
       service,
       message: `Rate limit reached for ${service}: ${combined.slice(0, 240)}`,
       retryable: true,
+    };
+  }
+
+  if (
+    /401|unauthorized|invalid.?api.?key|incorrect api key|expired.*(?:api )?key|invalid_api_key/i.test(
+      combined,
+    )
+  ) {
+    return {
+      code: "PROVIDER_AUTH",
+      status: 502,
+      service,
+      message:
+        "The language model could not be reached because the API credential is missing, expired, or invalid.",
+      retryable: false,
     };
   }
 

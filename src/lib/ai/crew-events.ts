@@ -1,10 +1,10 @@
 import { layoutNodes } from "@/lib/ai/layout";
+import { publicModelError } from "@/lib/ai/provider-errors";
 import type {
   EconometricEstimate,
   PreRegistrationLock,
   RobustnessBundle,
 } from "@/lib/economics/schemas";
-import { redactSecrets } from "@/lib/mcp/http";
 import type { RunSnapshot } from "@/lib/platform-types";
 import type { ThreadItem } from "@/components/studio/thread-types";
 import type { NodeAnalysis } from "@/schemas/analysis";
@@ -54,29 +54,16 @@ export function workingStatus(text: string): CrewStreamEvent {
 
 export function publicCrewError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
-  if (/invalid_type|invalid_value|expected string|Model returned no JSON/i.test(raw)) {
+  if (/invalid_type|invalid_value|expected string|Model returned no JSON|LLM JSON validation failed/i.test(raw)) {
     return "The crew returned a malformed graph. Send the question again.";
-  }
-  if (/OPENAI_API_KEY|api key|incorrect api|authentication/i.test(raw)) {
-    return "OpenAI rejected the request. Check OPENAI_API_KEY on the server.";
-  }
-  if (/429|rate limit/i.test(raw)) {
-    return "OpenAI rate-limited this turn. Wait a moment and try again.";
-  }
-  if (/model/i.test(raw) && /not found|does not exist|unsupported/i.test(raw)) {
-    return "The configured OpenAI model is not available on this key.";
   }
   if (/already closed|controller is already closed/i.test(raw)) {
     return "The run stream closed while the crew was still writing. Refresh the run — saved nodes stay.";
   }
   if (/verified to generate reasoning summaries|reasoning\.summary/i.test(raw)) {
-    return "OpenAI blocked reasoning summaries on this organization. The crew will retry without them.";
+    return "The language model blocked reasoning summaries on this organization. The crew will retry without them.";
   }
-  if (/timeout|etimedout|aborted|abort/i.test(raw)) {
-    return "The crew timed out mid-turn.";
-  }
-  const trimmed = redactSecrets(raw).replace(/\s+/g, " ").trim();
-  return trimmed.slice(0, 280) || "The crew could not finish this turn.";
+  return publicModelError(error);
 }
 
 export function applyCrewEvent(
@@ -228,7 +215,10 @@ export function applyCrewEvent(
     }
     case "mcp":
       return snapshot;
-    default:
+    default: {
+      const _exhaustive: never = event;
+      void _exhaustive;
       return snapshot;
+    }
   }
 }

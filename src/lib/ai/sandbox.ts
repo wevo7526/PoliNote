@@ -1,6 +1,8 @@
 import { gateway, generateText, type LanguageModel } from "ai";
 import { openai } from "@ai-sdk/openai";
 import type { ExtractedSeries } from "@/components/studio/ReportCharts";
+import { publicCrewError } from "@/lib/ai/crew-events";
+import { isProviderAuthError } from "@/lib/ai/provider-errors";
 import { selectAndValidateLiveSeries } from "@/lib/data/selector";
 import type { FetchedSeriesBundle } from "@/lib/data/types";
 import {
@@ -308,10 +310,15 @@ export async function* streamSandboxTurn(input: {
       `${e.spec.outcomeSeriesId} (${e.methodLabel} · ${e.honestyLabel}): β = ${e.pointEstimate}, SE = ${e.standardError}, 95% CI [${e.ciLower}, ${e.ciUpper}], p = ${e.pValue}, N = ${e.sampleSize} (${e.sampleWindow.start} to ${e.sampleWindow.end})`,
   );
 
-  const litLines = evidence.literature.map(
-    (l) =>
-      `${l.title} (${l.year ?? "n.d."})${l.pointEstimate !== undefined && l.quoteSpan ? ` — Extracted estimate: ${l.pointEstimate} (“${l.quoteSpan}”)` : ""}`,
-  );
+  const litLines = evidence.literature.map((l) => {
+    const effect =
+      l.numericKind === "effect_size" &&
+      l.pointEstimate !== undefined &&
+      l.quoteSpan
+        ? ` — Extracted estimate: ${l.pointEstimate} (“${l.quoteSpan}”)`
+        : "";
+    return `${l.title} (${l.year ?? "n.d."})${effect}`;
+  });
 
   const preferred = process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
   const models = [preferred, ...FALLBACK_MODELS].filter(
@@ -330,6 +337,10 @@ Structure your response into 4 sections:
 ## Falsification Fork & Policy Incidence`;
 
   let generatedText = "";
+  let lastError: unknown = hasSandboxAiCredentials()
+    ? null
+    : new Error("The language model is not configured on this server.");
+
   if (hasSandboxAiCredentials()) {
     for (const modelId of models) {
       try {
@@ -353,40 +364,31 @@ Structure your response into 4 sections:
         });
         if (text && text.trim()) {
           generatedText = text.trim();
+          lastError = null;
           break;
         }
-      } catch {
-        continue;
+      } catch (error) {
+        lastError = error;
+        if (isProviderAuthError(error)) break;
       }
     }
   }
 
   if (!generatedText) {
-    generatedText = [
-      `## ${persona.perspectiveBanner}`,
-      `*(Simulated perspective — ${persona.name}, ${persona.era})*`,
-      "",
-      `## Reading This Run's Estimates & Literature`,
-      estimateLines.length > 0
-        ? estimateLines.map((l) => `- ${l}`).join("\n")
-        : `- **${evidence.dataStatusMessage}** No synthetic or fallback numbers are substituted.`,
-      ...(litLines.length > 0
-        ? ["", "### Cited OpenAlex Literature", ...litLines.map((l) => `- ${l}`)]
-        : []),
-      "",
-      `## Where Modern Orthodoxy or the Specification Is Vulnerable`,
-      `From the standpoint of ${persona.school}, any single-equation trajectory must be tested against confounding regime shifts, price-system substitution, and long-run supply response.`,
-      "",
-      `## Falsification Fork & Policy Incidence`,
-      `Promote this inquiry to a full Workbench Run to lock a pre-registered Scope Contract and compare alternative specification forks side-by-side.`,
-    ].join("\n");
-  } else {
-    // Run deterministic numeric auditor on persona prose so personas cannot introduce numbers
-    const audited = auditGeneratedProseNumbers(generatedText, allowedRegistry, {
-      stripUntraced: true,
-    });
-    generatedText = audited.sanitizedText;
+    yield {
+      type: "error",
+      message: publicCrewError(
+        lastError ?? new Error("The language model did not return a response."),
+      ),
+    };
+    yield { type: "done" };
+    return;
   }
+
+  const audited = auditGeneratedProseNumbers(generatedText, allowedRegistry, {
+    stripUntraced: true,
+  });
+  generatedText = audited.sanitizedText;
 
   yield { type: "delta", text: generatedText };
   yield { type: "done" };

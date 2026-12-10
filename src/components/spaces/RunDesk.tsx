@@ -138,7 +138,7 @@ export function RunDesk() {
         {invalidatedIds.length > 0 ? (
           <div className="invalidation-banner">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d4a08c]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--danger)]">
                 Scope Contract Edited · {invalidatedIds.length} node
                 {invalidatedIds.length === 1 ? "" : "s"} invalidated (Fork Created)
               </p>
@@ -197,7 +197,7 @@ export function RunDesk() {
         </header>
 
         {!activeId || (snapshot && snapshot.items.length === 0 && !busy && !loadingRun) ? (
-          <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
+          <div className="flex min-h-0 flex-1 flex-col justify-start overflow-y-auto px-4 py-5 sm:justify-center sm:px-6 sm:py-6">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--copper)]">
               Live Econometric & Policy Digression Engine
             </p>

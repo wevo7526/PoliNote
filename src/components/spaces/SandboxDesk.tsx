@@ -3,17 +3,18 @@
 import { useState } from "react";
 import { useWorkspace } from "@/components/app/WorkspaceProvider";
 import { AnalysisBody } from "@/components/studio/AnalysisBody";
+import { LiteraturePanel } from "@/components/studio/LiteraturePanel";
 import {
   FredSeriesChartCard,
   type ExtractedSeries,
 } from "@/components/studio/ReportCharts";
-import type { EconometricEstimate } from "@/lib/economics/schemas";
-import type { ExtractedLiteratureEstimate } from "@/lib/mcp/openalex";
 import {
   SANDBOX_PERSONAS,
   type SandboxPersona,
   type SandboxStreamEvent,
 } from "@/lib/ai/sandbox";
+import type { EconometricEstimate } from "@/lib/economics/schemas";
+import type { ExtractedLiteratureEstimate } from "@/lib/mcp/openalex";
 
 type SandboxTurnRecord = {
   id: string;
@@ -97,6 +98,16 @@ export function SandboxDesk() {
         }),
       });
 
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!response.ok || !contentType.includes("text/event-stream")) {
+        const failed = await response.json().catch(() => null);
+        const message =
+          failed && typeof failed === "object" && "error" in failed
+            ? String(failed.error)
+            : `Sandbox request failed (${response.status})`;
+        throw new Error(message);
+      }
+
       if (!response.body) {
         throw new Error("Sandbox stream was empty");
       }
@@ -137,7 +148,8 @@ export function SandboxDesk() {
               if (ev.type === "error") {
                 return {
                   ...turn,
-                  text: `${turn.text}\n\n${ev.message}`.trim(),
+                  text: "",
+                  dataStatusMessage: ev.message,
                   busy: false,
                 };
               }
@@ -154,7 +166,9 @@ export function SandboxDesk() {
         error instanceof Error ? error.message : "Could not complete Sandbox turn.";
       setTurns((prev) =>
         prev.map((t) =>
-          t.id === turnId ? { ...t, text: message, busy: false } : t,
+          t.id === turnId
+            ? { ...t, text: "", dataStatusMessage: message, busy: false }
+            : t,
         ),
       );
     } finally {
@@ -318,11 +332,22 @@ export function SandboxDesk() {
                   </button>
                 </div>
 
-                {/* Data Status Banner */}
                 {turn.dataStatusMessage ? (
-                  <div className="mt-3 border border-[var(--line)] bg-[var(--bg)]/55 px-3.5 py-2.5 text-xs text-[var(--muted)]">
-                    <strong className="text-[var(--copper)]">Live Evidence Status:</strong>{" "}
-                    {turn.dataStatusMessage}
+                  <div
+                    className={
+                      turn.text
+                        ? "status-banner status-banner-info"
+                        : "status-banner status-banner-error"
+                    }
+                    role={turn.text ? "status" : "alert"}
+                  >
+                    <p>{turn.dataStatusMessage}</p>
+                  </div>
+                ) : null}
+
+                {turn.literature.length > 0 ? (
+                  <div className="mt-4">
+                    <LiteraturePanel items={turn.literature} />
                   </div>
                 ) : null}
 
@@ -344,10 +369,12 @@ export function SandboxDesk() {
                 <div className="mt-4">
                   {turn.text ? (
                     <AnalysisBody text={turn.text} />
-                  ) : (
-                    <p className="text-xs uppercase tracking-[0.14em] text-[var(--copper)]">
-                      Querying live providers, running numeric audit, and composing simulated perspective…
+                  ) : turn.busy ? (
+                    <p className="loading-state">
+                      Querying live providers and composing the simulated perspective…
                     </p>
+                  ) : turn.dataStatusMessage ? null : (
+                    <p className="empty-state">No debate text yet.</p>
                   )}
                 </div>
 

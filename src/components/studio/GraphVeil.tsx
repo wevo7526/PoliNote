@@ -62,7 +62,7 @@ export function GraphVeil({ nodes, edges, selectedId }: GraphVeilProps) {
               key={edge.id}
               d={`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`}
               fill="none"
-              stroke={attack ? "#d46a6a" : "rgba(243,238,228,0.45)"}
+              stroke={attack ? "#9b2c2c" : "rgba(26,24,20,0.22)"}
               strokeWidth={1.2}
               strokeDasharray={edge.kind === "alternatives" ? "5 6" : undefined}
             />
@@ -78,7 +78,7 @@ export function GraphVeil({ nodes, edges, selectedId }: GraphVeilProps) {
                 width={NODE_W}
                 height={NODE_H}
                 rx={2}
-                fill="rgba(11,12,15,0.35)"
+                fill="rgba(26,24,20,0.04)"
                 stroke={KIND_FILL[node.kind]}
                 strokeWidth={selected ? 1.8 : 0.9}
                 opacity={node.status === "pruned" ? 0.28 : selected ? 0.95 : 0.55}

@@ -18,7 +18,6 @@ import {
   publicCrewError,
   type CrewStreamEvent,
 } from "@/lib/ai/crew-events";
-import type { HealthWarningItem } from "@/lib/env";
 import {
   createDefaultLocalProject,
   loadLocalWorkspace,
@@ -38,7 +37,7 @@ type WorkspaceContextValue = {
   activeId: string | null;
   snapshot: RunSnapshot | null;
   snapshotsById: Record<string, RunSnapshot>;
-  healthWarnings: HealthWarningItem[];
+  healthStatus: "ok" | "degraded" | "unknown";
   creating: boolean;
   createError: string | null;
   loadingRun: boolean;
@@ -137,7 +136,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [activeId, setActiveId] = useState<string | null>(runFromUrl);
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
   const [snapshotsById, setSnapshotsById] = useState<Record<string, RunSnapshot>>({});
-  const [healthWarnings, setHealthWarnings] = useState<HealthWarningItem[]>([]);
+  const [healthStatus, setHealthStatus] = useState<"ok" | "degraded" | "unknown">(
+    "unknown",
+  );
   const [creating, setCreating] = useState(false);
   const [loadingRun, setLoadingRun] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -169,23 +170,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // Fetch /api/health?probe=0 to surface configuration warnings in the Workbench
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/health?probe=0", {
+        const res = await fetch("/api/health", {
           credentials: "same-origin",
         });
         if (!res.ok || cancelled) return;
-        const payload = (await res.json()) as {
-          env?: { warnings?: HealthWarningItem[] };
-        };
-        if (!cancelled && Array.isArray(payload.env?.warnings)) {
-          setHealthWarnings(payload.env.warnings);
-        }
+        const payload = (await res.json()) as { status?: string };
+        if (cancelled) return;
+        setHealthStatus(payload.status === "ok" ? "ok" : "degraded");
       } catch {
-        /* ignore health probe failure */
+        if (!cancelled) setHealthStatus("degraded");
       }
     })();
     return () => {
@@ -810,7 +807,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       activeId,
       snapshot,
       snapshotsById,
-      healthWarnings,
+      healthStatus,
       creating,
       createError,
       loadingRun,
@@ -834,7 +831,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       activeId,
       snapshot,
       snapshotsById,
-      healthWarnings,
+      healthStatus,
       creating,
       createError,
       loadingRun,

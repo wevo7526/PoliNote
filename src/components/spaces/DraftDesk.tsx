@@ -53,6 +53,7 @@ export function DraftDesk() {
   const [modalNodeId, setModalNodeId] = useState<string | null>(null);
   const [compiled, setCompiled] = useState<CompiledPolicyReport | null>(null);
   const [compiling, setCompiling] = useState(false);
+  const [compileError, setCompileError] = useState<string | null>(null);
   const [exportingWord, setExportingWord] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -151,6 +152,7 @@ export function DraftDesk() {
 
   const handleCompileAiReport = async () => {
     setCompiling(true);
+    setCompileError(null);
     try {
       const response = await fetch("/api/reports/compile", {
         method: "POST",
@@ -163,7 +165,18 @@ export function DraftDesk() {
       if (response.ok) {
         const data = (await response.json()) as { report?: CompiledPolicyReport };
         if (data.report) setCompiled(data.report);
+        return;
       }
+      const failed = await response.json().catch(() => null);
+      setCompileError(
+        failed && typeof failed === "object" && "error" in failed
+          ? String(failed.error)
+          : `Report compile failed (${response.status})`,
+      );
+    } catch (error) {
+      setCompileError(
+        error instanceof Error ? error.message : "Report compile failed.",
+      );
     } finally {
       setCompiling(false);
     }
@@ -283,8 +296,13 @@ export function DraftDesk() {
               className="node-action border-[var(--copper)]/60 bg-[var(--copper)]/15 text-[var(--copper)]"
               onClick={() => void handleCompileAiReport()}
             >
-              {compiling ? "Compiling with AI…" : "Compile AI Report"}
+              {compiling ? "Compiling…" : "Compile AI Report"}
             </button>
+            {compileError ? (
+              <p className="status-banner status-banner-error" role="alert">
+                {compileError}
+              </p>
+            ) : null}
             <button
               type="button"
               disabled={exportingWord}

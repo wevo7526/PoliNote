@@ -48,6 +48,5 @@ next-env.d.ts
 /data
 
 # Local-only tooling (not required for the Vercel build)
-eslint.config.*
 drizzle.config.*
 /drizzle

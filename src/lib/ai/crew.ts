@@ -3,9 +3,11 @@ import { openai } from "@ai-sdk/openai";
 import { SkepticOutputSchema, type SkepticOutput } from "@/agents/schemas";
 import { allowRoleAction } from "@/agents/walls";
 import {
+  publicCrewError,
   type CrewStreamEvent,
   workingStatus,
 } from "@/lib/ai/crew-events";
+import { isProviderAuthError } from "@/lib/ai/provider-errors";
 import {
   applyCriticWalls,
   draftCitesNodes,
@@ -667,6 +669,9 @@ async function askJsonWithSchemaRepair<T>(
         error instanceof Error ? redactSecrets(error.message) : "json error";
       console.error("[polinote/crew] json call failed", model.id, errMsg);
 
+      if (isProviderAuthError(error)) {
+        throw error;
+      }
       if (isReasoningSummaryError(error) && useReasoning) {
         useReasoning = false;
         continue;
@@ -717,6 +722,9 @@ One short paragraph per section. Cite ONLY numbers present in the provided estim
         "[polinote/crew] analysis pass failed",
         error instanceof Error ? redactSecrets(error.message) : "analysis error",
       );
+      if (isProviderAuthError(error)) {
+        throw error;
+      }
       if (isReasoningSummaryError(error) && useReasoning) {
         useReasoning = false;
         continue;
@@ -780,11 +788,9 @@ Do not invent any empirical numbers in the scope.`,
       (parsed) => validateAndParseScope(parsed, input.question),
     );
   } catch (error) {
-    const errMsg =
-      error instanceof Error ? redactSecrets(error.message) : "Scope generation failed";
     yield {
       type: "error",
-      message: `Scoper failed after schema repair: ${errMsg}`,
+      message: publicCrewError(error),
     };
     return;
   }
@@ -858,11 +864,9 @@ Keys like con_legal, mech_channel, claim_core, inc_region, unc_id, cf_baseline.`
       validateAndParseGraph,
     );
   } catch (error) {
-    const errMsg =
-      error instanceof Error ? redactSecrets(error.message) : "Graph generation failed";
     yield {
       type: "error",
-      message: `Argument map generation failed after schema repair: ${errMsg}`,
+      message: publicCrewError(error),
     };
     return;
   }

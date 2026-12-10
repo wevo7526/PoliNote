@@ -14,6 +14,7 @@ import type {
   EconometricEstimate,
   RobustnessBundle,
 } from "@/lib/economics/schemas";
+import { enforceOpenAiRouteLimits } from "@/lib/ai-limits";
 import { toTypedApiError } from "@/lib/env";
 import type { CompiledPolicyReport } from "@/lib/reports/report-types";
 import { getSessionUserId } from "@/lib/session";
@@ -171,6 +172,13 @@ function tryExtractJson(rawText: string): Record<string, unknown> | null {
 export async function POST(request: Request) {
   try {
     const userId = await getSessionUserId();
+    const limited = await enforceOpenAiRouteLimits(
+      request,
+      `compile:${userId}`,
+      20,
+      60_000,
+    );
+    if (limited) return limited;
     const body = (await request.json().catch(() => null)) as {
       runId?: unknown;
       projectId?: unknown;
